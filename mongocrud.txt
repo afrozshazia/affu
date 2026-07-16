@@ -1,0 +1,179 @@
+product.java
+=================================
+package com.demoCrudMongo;
+
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Document(collection = "product")
+public class product {
+	@Id
+	private String id;
+	private String name;
+	private float price;
+	
+		public String getId() {
+		return id;
+	}
+	@Override
+	public String toString() {
+		return "product [id=" + id + ", name=" + name + ", price=" + price + "]";
+	}
+	public void setId(String id) {
+		this.id = id;
+	}
+	public String getName() {
+		return name;
+	}
+	public void setName(String name) {
+		this.name = name;
+	}
+	public float getPrice() {
+		return price;
+	}
+	public void setPrice(float price) {
+		this.price = price;
+	}
+}
+	
+
+   controller.java
+------------------------------------------------
+package com.demoCrudMongo;
+import java.util.List;
+import java.util.NoSuchElementException;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+
+@RestController
+public class controller {
+
+    @Autowired
+    private service service;
+
+    @GetMapping("/product")
+    public List<product> list() {
+        return service.listAll();
+    }
+
+    @GetMapping("/product/{id}")
+    public ResponseEntity<product> get(@PathVariable("id") String id) {
+        try {
+            product product = service.get(id);
+            return new ResponseEntity<>(product, HttpStatus.OK);
+        } catch (NoSuchElementException e) {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    @PostMapping("/product")
+    public String saveProduct(@RequestBody product product) {
+        service.save(product);
+        return "Added successfully";
+    }
+
+    @PutMapping("/product/{id}")
+    public ResponseEntity<?> update(@RequestBody product product,@PathVariable("id") String id) {
+        try {
+            product existing = service.get(id);
+            product.setId(id);  // set the ID to ensure it's updated
+            service.save(product);
+            return new ResponseEntity<>(HttpStatus.OK);
+        } catch (NoSuchElementException e) {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    @DeleteMapping("/product/{id}")
+    public String delete(@PathVariable("id") String id) {
+        service.delete(id);
+        return "Deleted";
+    }
+}
+
+services.java
+---------------------------------------------
+package com.demoCrudMongo;
+
+
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class service {
+
+    @Autowired
+    private repository repo;
+
+    public List<product> listAll() {
+        return repo.findAll();
+    }
+
+    public void save(product product) {
+        repo.save(product);
+    }
+    public product get(String id) {
+        return repo.findById(id).orElseThrow();
+    }
+
+    public void delete(String id) {
+        repo.deleteById(id);
+    }
+
+	
+}
+
+repository.java(interface)
+---------------------------------------------
+package com.demoCrudMongo;
+
+import org.springframework.data.mongodb.repository.MongoRepository;
+
+public interface repository extends MongoRepository<product, String> {
+}
+
+
+application program
+------------------------------
+package com.demoCrudMongo;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class ProductmongoApplication {
+
+	public static void main(String[] args) {
+		SpringApplication.run(ProductmongoApplication.class, args);
+	}
+
+}
+
+
+application.property
+---------------------------------------
+spring.application.name=productmongo
+spring.data.mongodb.host=localhost
+spring.data.mongodb.port=27017
+spring.data.mongodb.database=product
+
+
